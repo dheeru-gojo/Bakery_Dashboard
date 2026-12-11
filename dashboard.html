@@ -94,7 +94,7 @@
     }
     .refresh:hover { background: #f9fbf9; color: #4f6958; }
     .sales-section { margin-bottom: 29px; }
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .metric {
       position: relative; overflow: hidden; min-height: 154px; padding: 20px 21px;
       border: 1px solid var(--line); border-radius: 17px; background: var(--surface); box-shadow: var(--shadow);
@@ -106,12 +106,14 @@
     .metric.cash::after { background: #edf5ef; }
     .metric.upi::after { background: #eff5f9; }
     .metric.total::after { background: #faf3ec; }
+    .metric.customers::after { background: #f1eff9; }
     .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
     .metric-label { display: flex; align-items: center; gap: 9px; color: #748078; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
     .metric-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; font-size: 14px; }
     .cash .metric-icon { color: #5e8469; background: var(--sage-soft); }
     .upi .metric-icon { color: #6e8da5; background: var(--blue-soft); }
     .total .metric-icon { color: #a47c58; background: var(--peach-soft); }
+    .customers .metric-icon { color: #8175aa; background: #f1eff9; }
     .metric-tag { padding: 5px 9px; border: 1px solid #edf0ed; border-radius: 20px; color: #829087; font-size: 10px; }
     .metric-value { position: relative; z-index: 1; font: 800 29px 'Manrope', sans-serif; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
     .metric-note { position: relative; z-index: 1; margin-top: 7px; color: var(--muted); font-size: 12px; }
@@ -146,7 +148,7 @@
       body { padding: 25px 15px 34px; }
       .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 23px; }
       .top-right { width: 100%; justify-content: space-between; }
-      .metrics { gap: 11px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
       .metric { padding: 17px; min-height: 145px; }
       .metric-value { font-size: 25px; }
     }
@@ -198,6 +200,10 @@
         <article class="metric total">
           <div class="metric-top"><span class="metric-label"><span class="metric-icon" aria-hidden="true">↗</span>Total sales</span><span class="metric-tag">All payments</span></div>
           <div class="metric-value" id="totalSales">₹0.00</div><div class="metric-note">Cash + UPI received today</div>
+        </article>
+        <article class="metric customers">
+          <div class="metric-top"><span class="metric-label"><span class="metric-icon" aria-hidden="true">♙</span>Customers</span><span class="metric-tag">Today</span></div>
+          <div class="metric-value" id="customerCount">0</div><div class="metric-note">One count per sale / visit</div>
         </article>
       </div>
     </section>
@@ -266,6 +272,10 @@
         document.getElementById("cashSales").textContent = money(cash);
         document.getElementById("upiSales").textContent = money(upi);
         document.getElementById("totalSales").textContent = money(cash + upi);
+        const customerCount = Number.isFinite(Number(data.customerCount))
+          ? Number(data.customerCount)
+          : cashList.length + upiList.length;
+        document.getElementById("customerCount").textContent = customerCount.toLocaleString("en-IN");
         renderHistory("cashHistory", "cashCount", cashList, "No cash sales recorded today.");
         renderHistory("upiHistory", "upiCount", upiList, "No UPI sales recorded today.");
         if (showFeedback) showToast("Sales information updated.");

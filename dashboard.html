@@ -3,820 +3,331 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sinshi Bakery Sales Dashboard</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-    referrerpolicy="no-referrer"
-  />
-
+  <meta name="theme-color" content="#f7f8f5" />
+  <title>Sinshi Bakery | Sales Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f9fafb;
-      --primary: #6366f1;
-      --primary-soft: #eef2ff;
-      --accent: #f97316;
-      --accent-soft: #ffedd5;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border-subtle: #e5e7eb;
-      --success: #16a34a;
-      --danger: #ef4444;
+      --page: #f7f8f5;
+      --surface: #ffffff;
+      --ink: #26332d;
+      --muted: #7b8780;
+      --line: #e8ede8;
+      --sage: #668b73;
+      --sage-soft: #edf5ef;
+      --blue: #7898b1;
+      --blue-soft: #eff5f9;
+      --peach: #b98d69;
+      --peach-soft: #faf3ec;
+      --shadow: 0 10px 30px rgba(39, 57, 45, .045);
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont,
-        "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #eef2ff 0, #fefce8 45%, #ffffff 100%);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding: 24px;
-      display: flex;
-      align-items: stretch;
-      justify-content: center;
+      margin: 0;
+      padding: 38px 22px 48px;
+      background: var(--page);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-
-    .container {
-      width: 100%;
-      max-width: 1120px;
-      margin: 0 auto;
-      border-radius: 24px;
-      background: #ffffff;
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
-      padding: 24px 24px 32px;
-      position: relative;
-      overflow: hidden;
+    button, input { font: inherit; }
+    .shell { width: min(100%, 1120px); margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 18px; margin-bottom: 30px;
     }
-
-    .container::before {
-      content: "";
-      position: absolute;
-      inset: -40%;
-      background:
-        radial-gradient(circle at 0 0, rgba(129, 140, 248, 0.28) 0, transparent 55%),
-        radial-gradient(circle at 100% 0, rgba(251, 191, 36, 0.28) 0, transparent 55%);
-      opacity: 0.6;
-      pointer-events: none;
+    .brand { display: flex; align-items: center; gap: 0; }
+    .brand h1 { margin: 0; font: 800 27px 'Manrope', sans-serif; letter-spacing: -.8px; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .top-right { display: flex; align-items: center; gap: 12px; }
+    .today { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 20;
+      transform: translate(-50%, 18px); opacity: 0; pointer-events: none;
+      padding: 12px 17px; border: 1px solid #dce9df; border-radius: 12px;
+      background: #fff; color: #496b53; box-shadow: 0 10px 30px rgba(39,57,45,.12);
+      font-size: 13px; font-weight: 600; transition: opacity .2s, transform .2s;
+      max-width: calc(100vw - 32px); text-align: center;
     }
-
-    .header {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 24px;
-      gap: 12px;
-    }
-
-    .header-left h1 {
-      font-size: 1.7rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .header-left h1 span {
-      font-size: 1.8rem;
-    }
-
-    .header-left p {
-      margin-top: 6px;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      max-width: 420px;
-    }
-
-    .header-right {
-      text-align: right;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #dcfce7;
-      color: var(--success);
-      font-size: 0.75rem;
-      font-weight: 500;
-      border: 1px solid rgba(22, 163, 74, 0.5);
-      margin-bottom: 6px;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--success);
-      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.25);
-    }
-
-    /* Cash entry panel */
-
-    .cash-panel {
-      position: relative;
-      z-index: 1;
-      background: linear-gradient(135deg, #eef2ff, #e0f2fe);
-      border-radius: 20px;
-      padding: 18px 18px 20px;
-      border: 1px solid rgba(129, 140, 248, 0.35);
-      margin-bottom: 22px;
-      box-shadow: 0 16px 40px rgba(129, 140, 248, 0.18);
-    }
-
-    .cash-panel-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .cash-panel-header .icon-circle {
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      background: #4f46e5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      box-shadow: 0 10px 20px rgba(79, 70, 229, 0.45);
-    }
-
-    .cash-panel-header h2 {
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .cash-panel-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .cash-input-wrap {
-      flex: 1 1 260px;
-    }
-
-    .cash-input {
-      width: 100%;
-      border-radius: 14px;
-      border: 2px solid #c7d2fe;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      outline: none;
-      background: white;
-      color: var(--text-main);
-      box-shadow: 0 10px 24px rgba(129, 140, 248, 0.2);
-    }
-
-    .cash-input::placeholder {
-      color: #9ca3af;
-    }
-
-    .btn {
-      border: none;
-      outline: none;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .btn-add,
-    .btn-refresh {
-      border-radius: 14px;
-      padding: 10px 18px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-    }
-
-    .btn-add {
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      color: #f9fafb;
-      box-shadow: 0 12px 28px rgba(79, 70, 229, 0.35);
-    }
-
-    .btn-refresh {
-      background: #e0f2fe;
-      color: #0f172a;
-      border: 1px solid rgba(37, 99, 235, 0.4);
-    }
-
-    .btn-add:hover {
-      filter: brightness(1.05);
-    }
-
-    .btn-refresh:hover {
-      background: #dbeafe;
-    }
-
-    /* Cards */
-
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { color: #9a5c52; border-color: #f0deda; }
     .section-title {
-      position: relative;
-      z-index: 1;
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      display: flex; align-items: center; gap: 9px; margin: 0 0 14px;
+      font: 700 16px 'Manrope', sans-serif; letter-spacing: -.25px;
     }
-
-    .section-title i {
-      color: var(--primary);
+    .section-icon {
+      display: grid; place-items: center; width: 29px; height: 29px;
+      border-radius: 9px; background: #eef2ed; color: #68816e; font-size: 15px;
     }
-
-    .metrics {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
+    .entry-card {
+      padding: 22px 23px; margin-bottom: 29px; background: linear-gradient(110deg, #f0f5f0 0%, #f1f5f8 100%);
+      border: 1px solid #e3ebe5; border-radius: 18px; box-shadow: var(--shadow);
     }
-
-    .card {
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 16px 16px 14px;
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
-      position: relative;
-      overflow: hidden;
+    .entry-head { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+    .entry-symbol {
+      display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px;
+      background: #ffffff; color: var(--sage); font-size: 20px; box-shadow: 0 3px 10px rgba(39,57,45,.06);
     }
-
-    .card-inner {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .entry-head h2 { margin: 0; font: 700 15px 'Manrope', sans-serif; }
+    .entry-row { display: flex; gap: 11px; }
+    .amount-wrap { position: relative; flex: 1; }
+    .rupee { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #87938c; font-weight: 600; }
+    input {
+      width: 100%; height: 48px; padding: 0 15px 0 34px; border: 1px solid #dfe7e0;
+      border-radius: 11px; outline: none; color: var(--ink); background: #fff; font-size: 14px;
+      transition: border-color .18s, box-shadow .18s;
     }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2px;
+    input::placeholder { color: #a0aaa3; }
+    input:focus { border-color: #91b09c; box-shadow: 0 0 0 4px rgba(98,136,117,.10); }
+    button {
+      height: 48px; border: 0; border-radius: 11px; padding: 0 21px;
+      background: var(--sage); color: #fff; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: transform .15s, background .15s, box-shadow .15s;
+      box-shadow: 0 5px 12px rgba(82,119,97,.12);
     }
-
-    .card-label {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
+    button:hover { background: #557a62; transform: translateY(-1px); }
+    button:disabled { opacity: .65; cursor: wait; transform: none; }
+    .refresh {
+      background: #fff; color: #61736a; border: 1px solid #e1e8e2; box-shadow: none;
     }
-
-    .card-badge {
-      font-size: 0.68rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.6);
-      color: var(--text-muted);
-      background: #f9fafb;
+    .refresh:hover { background: #f9fbf9; color: #4f6958; }
+    .sales-section { margin-bottom: 29px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .metric {
+      position: relative; overflow: hidden; min-height: 154px; padding: 20px 21px;
+      border: 1px solid var(--line); border-radius: 17px; background: var(--surface); box-shadow: var(--shadow);
     }
-
-    .card-value {
-      font-size: 1.7rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+    .metric::after {
+      content: ''; position: absolute; width: 94px; height: 94px; right: -28px; bottom: -38px;
+      border-radius: 50%; opacity: .8;
     }
-
-    .card-subtext {
-      font-size: 0.78rem;
-      color: var(--text-muted);
+    .metric.cash::after { background: #edf5ef; }
+    .metric.upi::after { background: #eff5f9; }
+    .metric.total::after { background: #faf3ec; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+    .metric-label { display: flex; align-items: center; gap: 9px; color: #748078; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .metric-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; font-size: 14px; }
+    .cash .metric-icon { color: #5e8469; background: var(--sage-soft); }
+    .upi .metric-icon { color: #6e8da5; background: var(--blue-soft); }
+    .total .metric-icon { color: #a47c58; background: var(--peach-soft); }
+    .metric-tag { padding: 5px 9px; border: 1px solid #edf0ed; border-radius: 20px; color: #829087; font-size: 10px; }
+    .metric-value { position: relative; z-index: 1; font: 800 29px 'Manrope', sans-serif; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
+    .metric-note { position: relative; z-index: 1; margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .history-section { margin-bottom: 27px; }
+    .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .history-card { overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); box-shadow: var(--shadow); }
+    .history-head { display: flex; justify-content: space-between; align-items: center; padding: 17px 19px; border-bottom: 1px solid #edf0ed; }
+    .history-name { display: flex; align-items: center; gap: 9px; margin: 0; font: 700 14px 'Manrope', sans-serif; }
+    .history-mark { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; font-size: 13px; }
+    .cash-mark { color: #5e8469; background: var(--sage-soft); }
+    .upi-mark { color: #6e8da5; background: var(--blue-soft); }
+    .history-count { color: #89958d; font-size: 11px; }
+    .history-list { padding: 3px 19px; max-height: 275px; overflow: auto; }
+    .transaction { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 1px; border-bottom: 1px solid #f0f3f0; font-size: 13px; }
+    .transaction:last-child { border-bottom: 0; }
+    .transaction-time { color: var(--muted); }
+    .transaction-amount { color: #35443b; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .empty { display: flex; align-items: center; justify-content: center; min-height: 90px; color: #98a39b; font-size: 12px; text-align: center; }
+    .export-card {
+      display: flex; justify-content: space-between; align-items: center; gap: 20px;
+      padding: 19px 21px; border: 1px solid #e5ebe5; border-radius: 17px;
+      background: #f0f5f0; box-shadow: var(--shadow);
     }
-
-    .card-trend {
-      margin-top: 8px;
-      font-size: 0.75rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .export-copy { display: flex; align-items: center; gap: 13px; }
+    .export-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: #fff; color: #64836c; font-size: 18px; }
+    .export-copy h2 { margin: 0 0 4px; font: 700 14px 'Manrope', sans-serif; }
+    .export-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .export-button { flex-shrink: 0; background: #66866e; }
+    .export-button:hover { background: #55765e; }
+    .footer { margin-top: 21px; color: #a0aaa3; font-size: 11px; text-align: center; }
+    @media (max-width: 760px) {
+      body { padding: 25px 15px 34px; }
+      .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 23px; }
+      .top-right { width: 100%; justify-content: space-between; }
+      .metrics { gap: 11px; }
+      .metric { padding: 17px; min-height: 145px; }
+      .metric-value { font-size: 25px; }
     }
-
-    .trend-up {
-      color: var(--success);
+    @media (max-width: 570px) {
+      .metrics, .history-grid { grid-template-columns: 1fr; }
+      .metric { min-height: 132px; }
+      .entry-row { flex-wrap: wrap; }
+      .amount-wrap { flex-basis: 100%; }
+      .entry-row button { flex: 1; }
+      .export-card { align-items: stretch; flex-direction: column; }
+      .export-button { width: 100%; }
+      .brand h1 { font-size: 23px; }
+      .today { font-size: 11px; }
     }
-
-    .card-icon {
-      position: absolute;
-      right: -4px;
-      top: -4px;
-      font-size: 2.8rem;
-      opacity: 0.12;
-    }
-
-    .card-icon.cash {
-      color: #22c55e;
-    }
-
-    .card-icon.upi {
-      color: #6366f1;
-    }
-
-    .card-icon.total {
-      color: #f97316;
-    }
-
-    /* Today’s transaction history */
-
-    .transactions-section {
-      position: relative;
-      z-index: 1;
-      margin-top: 16px;
-      margin-bottom: 18px;
-    }
-
-    .transactions-title {
-      font-size: 1rem;
-      font-weight: 600;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-main);
-    }
-
-    .transactions-title i {
-      color: var(--primary);
-    }
-
-    .transactions-list {
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      border-radius: 18px;
-      padding: 14px;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .transactions-column {
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 10px 10px 8px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-    }
-
-    .transactions-column-title {
-      font-size: 0.86rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-main);
-    }
-
-    .transactions-column-title i {
-      font-size: 0.9rem;
-    }
-
-    .transactions-items {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-
-    .transaction-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-      padding: 4px 6px;
-      border-radius: 8px;
-      background: #f9fafb;
-    }
-
-    .transaction-amount {
-      font-weight: 600;
-    }
-
-    .transaction-time {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .transaction-empty {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    /* Download + footer */
-
-    .download-section {
-      position: relative;
-      z-index: 1;
-      text-align: center;
-      margin-top: 10px;
-      padding: 32px 20px 10px;
-    }
-
-    .download-card {
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
-      max-width: 640px;
-      margin: 0 auto;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .download-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 10px;
-      border: 1px solid rgba(249, 115, 22, 0.6);
-    }
-
-    .download-icon i {
-      color: #c2410c;
-      font-size: 1rem;
-    }
-
-    .download-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .download-desc {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-    }
-
-    .btn-download {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #f97316, #facc15);
-      color: #1f2937;
-      font-size: 0.86rem;
-      font-weight: 600;
-      box-shadow: 0 12px 30px rgba(249, 115, 22, 0.35);
-      border: 1px solid rgba(248, 250, 252, 0.9);
-    }
-
-    .btn-download i {
-      font-size: 0.9rem;
-    }
-
-    .footer {
-      position: relative;
-      z-index: 1;
-      margin-top: 14px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-align: center;
-      opacity: 0.85;
-    }
-
-    @media (max-width: 900px) {
-      .metrics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .header {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .header-right {
-        text-align: left;
-      }
-
-      .cash-panel-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .btn-add,
-      .btn-refresh {
-        justify-content: center;
-      }
-
-      .transactions-list {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 640px) {
-      body {
-        padding: 16px;
-      }
-
-      .container {
-        padding: 18px 16px 22px;
-      }
-
-      .metrics {
-        grid-template-columns: 1fr;
-      }
-
-      .download-card {
-        padding: 18px 16px;
-      }
-    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="header-left">
-        <h1><span>🥐</span> Sinshi Bakery</h1>
-        <p>Sales Tracker Dashboard</p>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div><h1>Sinshi Bakery</h1><p>Daily sales dashboard</p></div>
       </div>
-      <div class="header-right">
-        <div class="status-pill">
-          <span class="status-dot"></span>
-          Live on Render
-        </div>
-        <span>UPI and cash sales updated in real time.</span>
+      <div class="top-right">
+        <span class="today" id="todayLabel"></span>
       </div>
-    </div>
+    </header>
 
-    <!-- Cash entry panel -->
-    <div class="cash-panel">
-      <div class="cash-panel-header">
-        <div class="icon-circle">
-          <i class="fas fa-plus"></i>
-        </div>
-        <h2>Add a Cash Sale</h2>
+    <section class="entry-card" aria-labelledby="cashEntryTitle">
+      <div class="entry-head"><span class="entry-symbol" aria-hidden="true">＋</span><h2 id="cashEntryTitle">Add a cash sale</h2></div>
+      <div class="entry-row">
+        <div class="amount-wrap"><span class="rupee">₹</span><input id="cashAmountInput" type="number" min="0.01" step="0.01" placeholder="Enter sale amount" inputmode="decimal" aria-label="Cash sale amount"></div>
+        <button id="addSaleButton" onclick="addCashSale()">Add sale</button>
+        <button class="refresh" type="button" onclick="reloadDashboard()">↻ &nbsp; Refresh</button>
       </div>
-      <div class="cash-panel-row">
-        <div class="cash-input-wrap">
-          <input
-            id="cashAmountInput"
-            type="number"
-            step="0.01"
-            min="0"
-            class="cash-input"
-            placeholder="Enter amount (₹)"
-            onkeydown="if (event.key === 'Enter') addCashSale()"
-          />
-        </div>
-        <button class="btn btn-add" onclick="addCashSale()">
-          <i class="fas fa-check"></i>
-          Add Sale
-        </button>
-        <button class="btn btn-refresh" onclick="reloadDashboard()">
-          <i class="fas fa-rotate"></i>
-          Refresh
-        </button>
+    </section>
+
+    <section class="sales-section" aria-labelledby="todayTitle">
+      <h2 class="section-title" id="todayTitle"><span class="section-icon" aria-hidden="true">◷</span>Today's sales</h2>
+      <div class="metrics">
+        <article class="metric cash">
+          <div class="metric-top"><span class="metric-label"><span class="metric-icon" aria-hidden="true">▤</span>Cash sales</span><span class="metric-tag">Cash</span></div>
+          <div class="metric-value" id="cashSales">₹0.00</div><div class="metric-note">Cash received today</div>
+        </article>
+        <article class="metric upi">
+          <div class="metric-top"><span class="metric-label"><span class="metric-icon" aria-hidden="true">▣</span>UPI sales</span><span class="metric-tag">UPI</span></div>
+          <div class="metric-value" id="upiSales">₹0.00</div><div class="metric-note">Digital payments received today</div>
+        </article>
+        <article class="metric total">
+          <div class="metric-top"><span class="metric-label"><span class="metric-icon" aria-hidden="true">↗</span>Total sales</span><span class="metric-tag">All payments</span></div>
+          <div class="metric-value" id="totalSales">₹0.00</div><div class="metric-note">Cash + UPI received today</div>
+        </article>
       </div>
-    </div>
+    </section>
 
-    <div class="section-title">
-      <i class="fas fa-list"></i>
-      Today’s Transactions
-    </div>
-
-    <div class="metrics">
-      <div class="card">
-        <div class="card-inner">
-          <div class="card-header">
-            <div class="card-label">
-              <i class="fas fa-coins"></i> Cash Sales
-            </div>
-            <div class="card-badge">Cash</div>
-          </div>
-          <div class="card-value" id="cashSales">₹0.00</div>
-          <div class="card-subtext">Total cash collected today</div>
-          <div class="card-trend trend-up" id="cashTrend">
-            <i class="fas fa-arrow-trend-up"></i>
-            <span>Waiting for data…</span>
-          </div>
-          <div class="card-icon cash">
-            <i class="fas fa-sack-dollar"></i>
-          </div>
-        </div>
+    <section class="history-section" aria-labelledby="historyTitle">
+      <h2 class="section-title" id="historyTitle"><span class="section-icon" aria-hidden="true">▤</span>Today's transaction history</h2>
+      <div class="history-grid">
+        <article class="history-card">
+          <div class="history-head"><h3 class="history-name"><span class="history-mark cash-mark" aria-hidden="true">▤</span>Cash transactions</h3><span class="history-count" id="cashCount">0 transactions</span></div>
+          <div class="history-list" id="cashHistory"><div class="empty">No cash sales recorded today.</div></div>
+        </article>
+        <article class="history-card">
+          <div class="history-head"><h3 class="history-name"><span class="history-mark upi-mark" aria-hidden="true">▣</span>UPI transactions</h3><span class="history-count" id="upiCount">0 transactions</span></div>
+          <div class="history-list" id="upiHistory"><div class="empty">No UPI sales recorded today.</div></div>
+        </article>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-inner">
-          <div class="card-header">
-            <div class="card-label">
-              <i class="fas fa-wallet"></i> UPI Sales
-            </div>
-            <div class="card-badge">UPI</div>
-          </div>
-          <div class="card-value" id="upiSales">₹0.00</div>
-          <div class="card-subtext">Digital payments received today</div>
-          <div class="card-trend trend-up" id="upiTrend">
-            <i class="fas fa-arrow-trend-up"></i>
-            <span>Waiting for data…</span>
-          </div>
-          <div class="card-icon upi">
-            <i class="fas fa-wallet"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-inner">
-          <div class="card-header">
-            <div class="card-label">
-              <i class="fas fa-chart-line"></i> Total Sales
-            </div>
-            <div class="card-badge">All channels</div>
-          </div>
-          <div class="card-value" id="totalSales">₹0.00</div>
-          <div class="card-subtext">Cash + UPI today</div>
-          <div class="card-trend trend-up" id="totalTrend">
-            <i class="fas fa-arrow-trend-up"></i>
-            <span>Waiting for data…</span>
-          </div>
-          <div class="card-icon total">
-            <i class="fas fa-chart-column"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Today’s history -->
-    <div class="transactions-section">
-      <h3 class="transactions-title">
-        <i class="fas fa-receipt"></i>
-        Today’s Transaction History
-      </h3>
-
-      <div class="transactions-list">
-        <div class="transactions-column">
-          <h4 class="transactions-column-title">
-            <i class="fas fa-coins"></i> Cash Sales
-          </h4>
-          <div id="cashTransactions" class="transactions-items"></div>
-        </div>
-
-        <div class="transactions-column">
-          <h4 class="transactions-column-title">
-            <i class="fas fa-wallet"></i> UPI Sales
-          </h4>
-          <div id="upiTransactions" class="transactions-items"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Download section -->
-    <div class="download-section">
-      <div class="download-card">
-        <div class="download-content">
-          <div class="download-icon">
-            <i class="fas fa-file-chart"></i>
-          </div>
-          <div class="download-title">Export Daily Reports</div>
-          <div class="download-desc">
-            Download all daily reports with customer counts and totals.
-          </div>
-          <button
-            class="btn btn-download"
-            onclick="window.location.href='https://bakery-dashboard-dw72.onrender.com/export_reports'"
-          >
-            <i class="fas fa-file-csv"></i>
-            Download Reports CSV
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="footer">
-      <p>&copy; 2025 Sinshi Bakery. Real-time sales tracking with customer insights.</p>
-    </div>
-  </div>
+    <section class="export-card" aria-label="Download daily sales Excel report">
+      <div class="export-copy"><span class="export-icon" aria-hidden="true">▦</span><div><h2>Daily sales report</h2><p>Download an Excel file with date-wise cash, UPI and total sales from the first recorded sale.</p></div></div>
+      <button class="export-button" type="button" onclick="downloadDailyExcel()">↓ &nbsp; Download Excel</button>
+    </section>
+    <footer class="footer">Sinshi Bakery · Sales summary</footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const BASE_URL = "https://bakery-dashboard-dw72.onrender.com";
     const SALES_API = BASE_URL + "/api/sales/today";
     const ADD_CASH_API = BASE_URL + "/api/add_cash";
+    const EXCEL_API = BASE_URL + "/export_daily_sales_excel";
+    const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
 
-    function sumAmounts(list) {
-      return (list || []).reduce((total, item) => total + (item.amount || 0), 0);
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
     }
-
-    function renderTransactions(list, containerId, emptyLabel) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = "";
-
-      if (!list || list.length === 0) {
-        container.innerHTML =
-          '<div class="transaction-empty">No ' + emptyLabel + ' yet today.</div>';
-        return;
-      }
-
-      for (const item of list) {
-        const row = document.createElement("div");
-        row.className = "transaction-row";
-        row.innerHTML = `
-          <span class="transaction-time">${item.time || ""}</span>
-          <span class="transaction-amount">₹${(item.amount || 0).toFixed(2)}</span>
-        `;
-        container.appendChild(row);
-      }
+    let toastTimer;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.toggle("error", isError);
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
     }
-
-    async function reloadDashboard() {
+    function renderHistory(targetId, countId, sales, emptyMessage) {
+      const target = document.getElementById(targetId);
+      const list = Array.isArray(sales) ? sales : [];
+      document.getElementById(countId).textContent = `${list.length} ${list.length === 1 ? "transaction" : "transactions"}`;
+      if (!list.length) { target.innerHTML = `<div class="empty">${emptyMessage}</div>`; return; }
+      target.innerHTML = list.map(item => `<div class="transaction"><span class="transaction-time">${escapeHtml(item.time || "Time unavailable")}</span><span class="transaction-amount">${money(item.amount)}</span></div>`).join("");
+    }
+    async function reloadDashboard(showFeedback = false) {
+      const refreshButton = document.querySelector(".refresh");
+      const originalText = refreshButton.textContent;
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Refreshing…";
       try {
-        const res = await fetch(SALES_API);
-        if (!res.ok) throw new Error("Failed to fetch sales");
-        const data = await res.json();   // {cashSales: [...], upiSales: [...], customerCount: N}
-
+        const response = await fetch(SALES_API, {cache:"no-store"});
+        if (!response.ok) throw new Error("Could not load sales");
+        const data = await response.json();
         const cashList = data.cashSales || [];
-        const upiList  = data.upiSales  || [];
-
-        const cash  = sumAmounts(cashList);
-        const upi   = sumAmounts(upiList);
-        const total = cash + upi;
-
-        document.getElementById("cashSales").textContent  = "₹" + cash.toFixed(2);
-        document.getElementById("upiSales").textContent   = "₹" + upi.toFixed(2);
-        document.getElementById("totalSales").textContent = "₹" + total.toFixed(2);
-
-        const msg = "Updated just now • " + (data.customerCount || 0) + " customers";
-        document.getElementById("cashTrend").innerHTML  =
-          '<i class="fas fa-arrow-trend-up"></i><span>' + msg + "</span>";
-        document.getElementById("upiTrend").innerHTML   =
-          '<i class="fas fa-arrow-trend-up"></i><span>' + msg + "</span>";
-        document.getElementById("totalTrend").innerHTML =
-          '<i class="fas fa-arrow-trend-up"></i><span>' + msg + "</span>";
-
-        renderTransactions(cashList, "cashTransactions", "cash sales");
-        renderTransactions(upiList, "upiTransactions", "UPI sales");
-      } catch (err) {
-        console.error("reloadDashboard error", err);
+        const upiList = data.upiSales || [];
+        const cash = cashList.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const upi = upiList.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        document.getElementById("cashSales").textContent = money(cash);
+        document.getElementById("upiSales").textContent = money(upi);
+        document.getElementById("totalSales").textContent = money(cash + upi);
+        renderHistory("cashHistory", "cashCount", cashList, "No cash sales recorded today.");
+        renderHistory("upiHistory", "upiCount", upiList, "No UPI sales recorded today.");
+        if (showFeedback) showToast("Sales information updated.");
+      } catch (error) {
+        console.error("Dashboard refresh failed:", error);
+        if (showFeedback) showToast("Couldn't refresh sales. Please try again.", true);
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.textContent = originalText;
       }
     }
-
     async function addCashSale() {
       const input = document.getElementById("cashAmountInput");
-      const amountStr = input.value.trim();
-      const amount = parseFloat(amountStr);
-
-      if (!amountStr || isNaN(amount) || amount <= 0) {
-        alert("Please enter a valid positive amount.");
-        return;
+      const amount = Number(input.value);
+      const button = document.getElementById("addSaleButton");
+      if (!input.value.trim() || !Number.isFinite(amount) || amount <= 0) {
+        alert("Please enter an amount greater than zero."); input.focus(); return;
       }
-
+      button.disabled = true; button.textContent = "Adding…";
       try {
-        const res = await fetch(ADD_CASH_API, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ amount })
+        const response = await fetch(ADD_CASH_API, {
+          method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({amount})
         });
-
-        const result = await res.json();   // {amount, mode, status, timestamp}
-
-        if (!res.ok || result.status !== "success") {
-          console.error("add_cash failed:", result);
-          alert("Could not add cash sale. Please try again.");
-          return;
-        }
-
+        const result = await response.json();
+        if (!response.ok || result.status !== "success") throw new Error(result.message || "Sale could not be added");
         input.value = "";
         await reloadDashboard();
-      } catch (e) {
-        console.error("addCashSale error", e);
-        alert("Network error. Please try again.");
-      }
+        showToast("Cash sale added successfully.");
+      } catch (error) {
+        console.error("Cash sale error:", error);
+        showToast(error.message || "Could not add the cash sale. Please try again.", true);
+      } finally { button.disabled = false; button.textContent = "Add sale"; }
     }
-
+    function downloadDailyExcel() {
+      const button = document.querySelector(".export-button");
+      button.disabled = true;
+      const oldText = button.textContent;
+      button.textContent = "Preparing Excel…";
+      fetch(EXCEL_API)
+        .then(async response => {
+          if (!response.ok) throw new Error("Excel report could not be generated.");
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "Sinshi_Bakery_Daily_Sales.xlsx";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+          showToast("Your Excel report is downloading.");
+        })
+        .catch(error => {
+          console.error("Excel download failed:", error);
+          showToast(error.message || "Excel download failed. Please try again.", true);
+        })
+        .finally(() => { button.disabled = false; button.textContent = oldText; });
+    }
+    document.getElementById("cashAmountInput").addEventListener("keydown", event => { if (event.key === "Enter") addCashSale(); });
+    document.getElementById("todayLabel").textContent = new Date().toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
     reloadDashboard();
-    setInterval(reloadDashboard, 10000);
+    setInterval(() => reloadDashboard(), 10000);
   </script>
 </body>
 </html>

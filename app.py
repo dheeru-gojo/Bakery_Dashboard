@@ -8,6 +8,7 @@ import threading
 import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
 from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
 
 app = Flask(__name__)
 
@@ -501,6 +502,67 @@ def export_excel():
             file_stream,
             as_attachment=True,
             download_name="bakery_sales.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+@app.route("/export_daily_sales_excel")
+def export_daily_sales_excel():
+    """Export one row per recorded date with cash, UPI and total sales."""
+    try:
+        with lock:
+            conn = get_db_connection()
+            c = conn.cursor()
+            c.execute("""
+                SELECT date,
+                       SUM(CASE WHEN LOWER(mode) = 'cash' THEN amount ELSE 0 END) AS cash_sales,
+                       SUM(CASE WHEN LOWER(mode) = 'upi' THEN amount ELSE 0 END) AS upi_sales
+                FROM sales
+                GROUP BY date
+            """)
+            grouped_rows = [dict(row) for row in c.fetchall()]
+            conn.close()
+
+        # Include every calendar date from the first recorded sale through today,
+        # including dates with no sales (shown as zero).
+        daily_totals = {}
+        for row in grouped_rows:
+            day = datetime.strptime(row["date"], "%d-%m-%Y").date()
+            daily_totals[day] = (float(row["cash_sales"] or 0), float(row["upi_sales"] or 0))
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Daily Sales"
+        ws.append(["Date", "Cash Sales (INR)", "UPI Sales (INR)", "Total Sales (INR)"])
+        if daily_totals:
+            first_day = min(daily_totals)
+            last_day = get_ist_now().date()
+            current_day = first_day
+            while current_day <= last_day:
+                cash, upi = daily_totals.get(current_day, (0.0, 0.0))
+                ws.append([current_day.strftime("%d-%m-%Y"), cash, upi, cash + upi])
+                current_day += timedelta(days=1)
+
+        # Make the worksheet convenient to read in Excel.
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(fill_type="solid", fgColor="628875")
+        for column, width in {"A": 16, "B": 20, "C": 20, "D": 20}.items():
+            ws.column_dimensions[column].width = width
+        for row in ws.iter_rows(min_row=2, min_col=2, max_col=4):
+            for cell in row:
+                cell.number_format = '₹#,##0.00'
+
+        file_stream = io.BytesIO()
+        wb.save(file_stream)
+        file_stream.seek(0)
+        return send_file(
+            file_stream,
+            as_attachment=True,
+            download_name="sinshi_bakery_daily_sales.xlsx",
             mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
     except Exception as e:

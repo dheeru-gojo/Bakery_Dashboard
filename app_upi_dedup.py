@@ -4,6 +4,8 @@ from datetime import datetime, date, timedelta, timezone
 import io
 import csv
 import sqlite3
+import math
+import hmac
 import threading
 import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -29,26 +31,23 @@ def get_db_connection():
     return conn
 
 def init_db():
-    """Initialize database with sales and daily reports tables."""
-    if not os.path.exists(DATABASE):
-        conn = get_db_connection()
+    """Create tables and safely add the UPI reference field to existing databases."""
+    conn = get_db_connection()
+    try:
         c = conn.cursor()
-
-        # Sales table
         c.execute('''
-            CREATE TABLE sales (
+            CREATE TABLE IF NOT EXISTS sales (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 amount REAL NOT NULL,
                 mode TEXT NOT NULL,
                 timestamp TEXT NOT NULL,
                 time TEXT NOT NULL,
-                date TEXT NOT NULL
+                date TEXT NOT NULL,
+                upi_reference TEXT
             )
         ''')
-
-        # Customers table
         c.execute('''
-            CREATE TABLE customers (
+            CREATE TABLE IF NOT EXISTS customers (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 transaction_id INTEGER,
                 timestamp TEXT NOT NULL,
@@ -57,10 +56,8 @@ def init_db():
                 FOREIGN KEY(transaction_id) REFERENCES sales(id)
             )
         ''')
-
-        # Daily reports table
         c.execute('''
-            CREATE TABLE daily_reports (
+            CREATE TABLE IF NOT EXISTS daily_reports (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 date TEXT UNIQUE NOT NULL,
                 total_customers INTEGER,
@@ -71,7 +68,20 @@ def init_db():
             )
         ''')
 
+        # Existing databases are upgraded in place; existing sales are preserved.
+        columns = {row['name'] for row in c.execute("PRAGMA table_info(sales)").fetchall()}
+        if 'upi_reference' not in columns:
+            c.execute("ALTER TABLE sales ADD COLUMN upi_reference TEXT")
+
+        # Multiple NULL values are allowed for old sales and cash sales.
+        # Every non-empty UPI reference must be unique.
+        c.execute('''
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_sales_unique_upi_reference
+            ON sales(upi_reference)
+            WHERE upi_reference IS NOT NULL AND upi_reference <> ''
+        ''')
         conn.commit()
+    finally:
         conn.close()
 
 # Initialize database on startup
@@ -123,44 +133,57 @@ scheduler.start()
 # ===== ENDPOINTS FOR N8N WEBHOOK =====
 @app.route("/api/add_sale", methods=["POST"])
 def add_sale():
-    """Generic endpoint to add any sale (cash or UPI)."""
+    """Add a cash or UPI sale. UPI sales require a unique bank reference."""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         amount = float(data.get("amount", 0))
-        mode = data.get("mode", "upi")
+        mode = str(data.get("mode", "upi")).strip().lower()
+        upi_reference = str(data.get("upiReference") or data.get("upi_reference") or "").strip() or None
+
+        if not math.isfinite(amount) or amount <= 0:
+            return jsonify({"status": "error", "message": "Amount must be a positive number."}), 400
+        if mode not in ("cash", "upi"):
+            return jsonify({"status": "error", "message": "Mode must be cash or upi."}), 400
+        if mode == "upi" and not upi_reference:
+            return jsonify({"status": "error", "message": "UPI reference is required for UPI sales."}), 400
 
         now_ist = get_ist_now()
         timestamp = now_ist.strftime("%Y-%m-%d %H:%M:%S")
-        time_only = now_ist.strftime("%H:%M")
-        date_only = now_ist.strftime("%d-%m-%Y")
+        time_only = str(data.get("time") or now_ist.strftime("%H:%M"))
+        raw_date = str(data.get("date") or now_ist.strftime("%d-%m-%Y"))
+        try:
+            date_only = datetime.strptime(raw_date, "%d-%b-%Y").strftime("%d-%m-%Y")
+        except ValueError:
+            date_only = datetime.strptime(raw_date, "%d-%m-%Y").strftime("%d-%m-%Y")
 
         with lock:
             conn = get_db_connection()
-            c = conn.cursor()
+            try:
+                c = conn.cursor()
+                c.execute('''
+                    INSERT INTO sales (amount, mode, timestamp, time, date, upi_reference)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ''', (amount, mode, timestamp, time_only, date_only, upi_reference))
+                sale_id = c.lastrowid
+                c.execute('''
+                    INSERT INTO customers (transaction_id, timestamp, time, date)
+                    VALUES (?, ?, ?, ?)
+                ''', (sale_id, timestamp, time_only, date_only))
+                conn.commit()
+            except sqlite3.IntegrityError:
+                conn.rollback()
+                if mode == "upi" and upi_reference:
+                    return jsonify({"status": "duplicate", "message": "This UPI transaction was already recorded.", "upiReference": upi_reference}), 200
+                raise
+            finally:
+                conn.close()
 
-            c.execute('''
-                INSERT INTO sales (amount, mode, timestamp, time, date)
-                VALUES (?, ?, ?, ?, ?)
-            ''', (amount, mode, timestamp, time_only, date_only))
-
-            sale_id = c.lastrowid
-
-            c.execute('''
-                INSERT INTO customers (transaction_id, timestamp, time, date)
-                VALUES (?, ?, ?, ?)
-            ''', (sale_id, timestamp, time_only, date_only))
-
-            conn.commit()
-            conn.close()
-
-        return jsonify({
-            "status": "success", 
-            "amount": amount, 
-            "mode": mode, 
-            "timestamp": timestamp
-        }), 200
+        return jsonify({"status": "success", "saleId": sale_id, "amount": amount, "mode": mode, "upiReference": upi_reference, "timestamp": timestamp}), 200
+    except (TypeError, ValueError) as e:
+        return jsonify({"status": "error", "message": "Invalid sale data."}), 400
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 400
+        app.logger.exception("Error adding sale")
+        return jsonify({"status": "error", "message": "Could not add sale."}), 500
 
 @app.route("/api/add_cash", methods=["POST"])
 def add_cash():
@@ -204,46 +227,64 @@ def add_cash():
 
 @app.route("/api/add_upi", methods=["POST"])
 def add_upi():
-    """Add UPI sale with customer count."""
+    """Add a credited UPI sale once, using the bank UPI reference as its idempotency key."""
     try:
-        data = request.get_json()
+        expected_token = os.environ.get("UPI_WEBHOOK_TOKEN", "")
+        supplied_token = request.headers.get("X-API-Token", "")
+        if not expected_token:
+            return jsonify({"status": "error", "message": "UPI webhook token is not configured on the server."}), 503
+        if not hmac.compare_digest(supplied_token, expected_token):
+            return jsonify({"status": "error", "message": "Unauthorized."}), 401
+
+        data = request.get_json(silent=True) or {}
         amount = float(data.get("amount", 0))
+        upi_reference = str(data.get("upiReference") or data.get("upi_reference") or "").strip()
+
+        if not math.isfinite(amount) or amount <= 0:
+            return jsonify({"status": "error", "message": "Amount must be a positive number."}), 400
+        if not upi_reference:
+            return jsonify({"status": "error", "message": "UPI reference is required."}), 400
+        if str(data.get("status", "CREDITED")).upper() != "CREDITED":
+            return jsonify({"status": "ignored", "message": "Only credited transactions can be recorded."}), 200
 
         now_ist = get_ist_now()
         timestamp = now_ist.strftime("%Y-%m-%d %H:%M:%S")
-        time_only = now_ist.strftime("%H:%M")
-        date_only = now_ist.strftime("%d-%m-%Y")
-
-        upi_time = data.get("time", time_only)
-        upi_date = data.get("date", date_only)
+        time_only = str(data.get("time") or now_ist.strftime("%H:%M"))
+        raw_date = str(data.get("date") or now_ist.strftime("%d-%m-%Y"))
+        try:
+            date_only = datetime.strptime(raw_date, "%d-%b-%Y").strftime("%d-%m-%Y")
+        except ValueError:
+            date_only = datetime.strptime(raw_date, "%d-%m-%Y").strftime("%d-%m-%Y")
 
         with lock:
             conn = get_db_connection()
-            c = conn.cursor()
+            try:
+                c = conn.cursor()
+                c.execute('''
+                    INSERT INTO sales (amount, mode, timestamp, time, date, upi_reference)
+                    VALUES (?, 'upi', ?, ?, ?, ?)
+                ''', (amount, timestamp, time_only, date_only, upi_reference))
+                sale_id = c.lastrowid
+                c.execute('''
+                    INSERT INTO customers (transaction_id, timestamp, time, date)
+                    VALUES (?, ?, ?, ?)
+                ''', (sale_id, timestamp, time_only, date_only))
+                conn.commit()
+            except sqlite3.IntegrityError:
+                conn.rollback()
+                existing = conn.execute("SELECT id FROM sales WHERE upi_reference = ?", (upi_reference,)).fetchone()
+                if existing:
+                    return jsonify({"status": "duplicate", "message": "This UPI transaction was already recorded.", "upiReference": upi_reference, "saleId": existing["id"]}), 200
+                raise
+            finally:
+                conn.close()
 
-            c.execute('''
-                INSERT INTO sales (amount, mode, timestamp, time, date)
-                VALUES (?, ?, ?, ?, ?)
-            ''', (amount, "upi", timestamp, upi_time, upi_date))
-
-            sale_id = c.lastrowid
-
-            c.execute('''
-                INSERT INTO customers (transaction_id, timestamp, time, date)
-                VALUES (?, ?, ?, ?)
-            ''', (sale_id, timestamp, upi_time, upi_date))
-
-            conn.commit()
-            conn.close()
-
-        return jsonify({
-            "status": "success", 
-            "amount": amount, 
-            "mode": "upi", 
-            "timestamp": timestamp
-        }), 200
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 400
+        return jsonify({"status": "success", "saleId": sale_id, "amount": amount, "mode": "upi", "upiReference": upi_reference, "timestamp": timestamp}), 200
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "Invalid sale data."}), 400
+    except Exception:
+        app.logger.exception("Error adding UPI sale")
+        return jsonify({"status": "error", "message": "Could not add UPI sale."}), 500
 
 # ===== ENDPOINTS FOR DASHBOARD =====
 @app.route("/api/sales/today")
@@ -445,17 +486,17 @@ def export_csv():
         with lock:
             conn = get_db_connection()
             c = conn.cursor()
-            c.execute('SELECT date, time, amount, mode, timestamp FROM sales ORDER BY timestamp DESC')
+            c.execute('SELECT date, time, amount, mode, upi_reference, timestamp FROM sales ORDER BY timestamp DESC')
             rows = c.fetchall()
             conn.close()
 
         output = io.StringIO()
         writer = csv.writer(output)
 
-        writer.writerow(['Date', 'Time', 'Amount', 'Mode', 'Full Timestamp'])
+        writer.writerow(['Date', 'Time', 'Amount', 'Mode', 'UPI Reference', 'Full Timestamp'])
 
         for row in rows:
-            writer.writerow([row["date"], row["time"], row["amount"], row["mode"], row["timestamp"]])
+            writer.writerow([row["date"], row["time"], row["amount"], row["mode"], row["upi_reference"], row["timestamp"]])
 
         output.seek(0)
         return Response(
@@ -473,7 +514,7 @@ def export_excel():
         with lock:
             conn = get_db_connection()
             c = conn.cursor()
-            c.execute('SELECT date, time, amount, mode, timestamp FROM sales ORDER BY timestamp DESC')
+            c.execute('SELECT date, time, amount, mode, upi_reference, timestamp FROM sales ORDER BY timestamp DESC')
             rows = c.fetchall()
             conn.close()
 
@@ -482,7 +523,7 @@ def export_excel():
         ws.title = "Sales"
 
         # Header row
-        ws.append(["Date", "Time", "Amount", "Mode", "Full Timestamp"])
+        ws.append(["Date", "Time", "Amount", "Mode", "UPI Reference", "Full Timestamp"])
 
         # Data rows
         for row in rows:
@@ -491,6 +532,7 @@ def export_excel():
                 row["time"],
                 row["amount"],
                 row["mode"],
+                row["upi_reference"],
                 row["timestamp"],
             ])
 
